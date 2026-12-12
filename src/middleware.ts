@@ -54,6 +54,28 @@ function getActualProtocol(req: NextRequest): 'https' | 'http' {
   return req.nextUrl.protocol === 'https:' ? 'https' : 'http';
 }
 
+/**
+ * True when the Host header targets this app's internal address: loopback, or the
+ * host of INTERNAL_APP_URL (e.g. http://app:3000 in Docker).
+ */
+function isInternalAppHost(host: string | null): boolean {
+  if (!host) return false;
+  let hostname: string;
+  try {
+    hostname = new URL(`http://${host}`).hostname;
+  } catch {
+    return false;
+  }
+  if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return true;
+  const internal = process.env.INTERNAL_APP_URL;
+  if (!internal) return false;
+  try {
+    return new URL(internal).host === new URL(`http://${host}`).host;
+  } catch {
+    return false;
+  }
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const allowHttp = process.env.ALLOW_HTTP === 'true';
@@ -65,9 +87,13 @@ export async function middleware(req: NextRequest) {
   // that access the container directly via HTTP on the internal network
   const isHealthCheck = pathname === '/api/health';
 
+  // Server actions call our own API over plain HTTP (INTERNAL_APP_URL, default localhost:3000).
+  // Redirecting those to https:// on the same plain-HTTP port fails with ERR_SSL_WRONG_VERSION_NUMBER.
+  const isInternalCall = isInternalAppHost(req.headers.get('host'));
+
   // If ALLOW_HTTP is false and the request is over HTTP (and not from a reverse proxy),
-  // redirect to HTTPS (except for health check endpoint)
-  if (!allowHttp && actualProtocol === 'http' && !isReverseProxy && !isHealthCheck) {
+  // redirect to HTTPS (except for health check endpoint and internal server-to-server calls)
+  if (!allowHttp && actualProtocol === 'http' && !isReverseProxy && !isHealthCheck && !isInternalCall) {
     const httpsUrl = new URL(req.url);
     httpsUrl.protocol = 'https:';
 

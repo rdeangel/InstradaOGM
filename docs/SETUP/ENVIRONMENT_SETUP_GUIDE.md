@@ -16,7 +16,7 @@ npm run dev
 ```bash
 ALLOW_HTTP=true
 NEXTAUTH_URL="https://your-instrada-ogm.com"
-INTERNAL_APP_URL="http://192.168.1.151:9002"
+INTERNAL_APP_URL="http://localhost:9002"
 NODE_ENV=development
 APP_DEBUG_LEVEL=DEBUG
 ```
@@ -333,6 +333,18 @@ DOMAIN=your-instrada-ogm.com                   # Traefik routing
 - Common in Docker/Kubernetes deployments where internal calls use container names
 - **Example**: `INTERNAL_APP_URL="http://app:3000"`
 
+> [!WARNING]
+> `INTERNAL_APP_URL` must **not** be an address users can browse to. Requests addressed to this host (and to `localhost`) skip the HTTP→HTTPS redirect, so that server actions can call the app's own API over plain HTTP. If the value is a LAN IP or hostname, a user who types it into a browser gets the app over plain HTTP instead of being redirected to HTTPS.
+
+| Deployment | Good | Bad |
+|---|---|---|
+| Single container (server actions run inside it) | `http://localhost:3000` | `http://192.168.1.122:3000` |
+| Docker Compose | `http://app:3000` (service name) | `http://ogm.lan:3000` |
+| Kubernetes | `http://instrada-ogm-service:3000` | the ingress/public hostname |
+| Dev server on host | `http://localhost:9002` | `http://192.168.1.151:9002` |
+
+Symptom of a wrong value when `ALLOW_HTTP` is not `true`: saving forms fails with `TypeError: fetch failed … ERR_SSL_WRONG_VERSION_NUMBER` if the URL's host is not recognised as internal (the request gets redirected to `https://` on a plain-HTTP port).
+
 **Smart Fallback Logic**:
 ```
 1. If INTERNAL_APP_URL is set → Use INTERNAL_APP_URL
@@ -435,7 +447,7 @@ NEXTAUTH_URL="http://192.168.1.151:3000"
 ```bash
 ALLOW_HTTP=true
 NEXTAUTH_URL="https://your-instrada-ogm.com"
-INTERNAL_APP_URL="http://192.168.1.151:9002"
+INTERNAL_APP_URL="http://localhost:9002"
 ```
 
 ## Troubleshooting

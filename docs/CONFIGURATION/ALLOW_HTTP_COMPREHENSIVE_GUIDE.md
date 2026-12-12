@@ -85,7 +85,7 @@ APP_DEBUG_LEVEL=DEBUG
 ```bash
 ALLOW_HTTP=true
 NEXTAUTH_URL="https://your-instrada-ogm.com"
-INTERNAL_APP_URL="http://192.168.1.151:9002"
+INTERNAL_APP_URL="http://localhost:9002"
 NODE_ENV=development
 APP_DEBUG_LEVEL=DEBUG
 ```

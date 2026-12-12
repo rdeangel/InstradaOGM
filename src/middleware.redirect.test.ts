@@ -46,4 +46,29 @@ describe('middleware HTTPS redirect uses Host, never X-Forwarded-For', () => {
     expect(loc.hostname).not.toBe('evil.example');
     expect(location).not.toContain('evil.example');
   });
+
+  it('does not redirect internal server-action calls to localhost', async () => {
+    const req = new NextRequest('http://localhost:3000/api/account/update-profile', {
+      method: 'PUT',
+      headers: { host: 'localhost:3000' },
+    });
+    const res = await middleware(req);
+    expect(res.status).not.toBe(307);
+  });
+
+  it('does not redirect calls to the INTERNAL_APP_URL host', async () => {
+    const orig = process.env.INTERNAL_APP_URL;
+    process.env.INTERNAL_APP_URL = 'http://app:3000';
+    try {
+      const req = new NextRequest('http://app:3000/api/account/update-profile', {
+        method: 'PUT',
+        headers: { host: 'app:3000' },
+      });
+      const res = await middleware(req);
+      expect(res.status).not.toBe(307);
+    } finally {
+      if (orig === undefined) delete process.env.INTERNAL_APP_URL;
+      else process.env.INTERNAL_APP_URL = orig;
+    }
+  });
 });
