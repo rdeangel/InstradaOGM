@@ -10,9 +10,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [2.0.1] - 2026-12-12
 
 ### Fixed
 - With `ALLOW_HTTP=false`, server actions no longer fail because the app's internal calls to its own API were redirected to HTTPS. The redirect now skips requests sent to loopback or to the `INTERNAL_APP_URL` host. Set `INTERNAL_APP_URL` to `localhost` or a Docker service name, not a LAN IP or public hostname, because browsers using that host would also skip the redirect and could reach the app over plain HTTP. Details: `docs/SETUP/ENVIRONMENT_SETUP_GUIDE.md`.
+
+### 🐛 Bug Fixes
+- fix(middleware): skip HTTPS redirect for internal server-action calls ([1342cf8](https://github.com/rdeangel/InstradaOGM/commit/1342cf8))
+
+### 📚 Documentation
+- docs(changelog): add 2.0.1 notes under Unreleased ([8e166e3](https://github.com/rdeangel/InstradaOGM/commit/8e166e3))
+
+### 📝 Chore
+- chore: prepare release v2.0.1 ([779e441](https://github.com/rdeangel/InstradaOGM/commit/779e441))
 
 ## [2.0.0] - 2026-11-15
 
